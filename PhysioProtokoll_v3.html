@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysioProtokoll</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --primary: #0061ef;
+  --primary-dark: #0050cc;
+  --primary-light: #e8f0fe;
+  --primary-faint: #f0f5ff;
+  --navy: #1a1f36;
+  --teal: #00a99d;
+  --teal-faint: #e6f7f6;
+  --silver: #f6f8fa;
+  --border: #e3e8ef;
+  --border-strong: #c8d0db;
+  --text: #1a1f36;
+  --muted: #6b7c93;
+  --white: #ffffff;
+  --red: #df1b41;
+  --red-faint: #fff0f3;
+  --yellow: #f59e0b;
+  --yellow-faint: #fffbeb;
+  --green: #0e7c61;
+  --green-faint: #e6f7f3;
+  --blue-faint: #eff6ff;
+  --sidebar-w: 230px;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--silver); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; }
+
+/* ═══ TOPNAV ═══ */
+#main { margin-left: 0; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+.logo-mark {
+  width: 32px; height: 32px; background: var(--primary);
+  border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.logo-mark svg { stroke: white; }
+.api-badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.api-badge-dot.active { background: var(--green); }
+
+/* ═══ MAIN ═══ */
+.topbar {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50; height: 56px;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.topbar-left h2 { font-size: 1rem; font-weight: 600; color: var(--navy); }
+.topbar-left p { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+/* Dropdown menu */
+.menu-wrap { position: relative; }
+.menu-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 8px; cursor: pointer;
+  background: none; border: 1px solid var(--border);
+  transition: all 0.15s; color: var(--navy);
+}
+.menu-btn:hover { background: var(--silver); border-color: var(--border-strong); }
+.dropdown {
+  display: none;
+  position: fixed; top: 56px; right: 0;
+  background: white; border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  z-index: 300;
+  padding: 16px 20px;
+  animation: dropIn 0.18s ease;
+  min-width: 260px; max-width: 320px;
+  border-radius: 0 0 0 12px;
+}
+.dropdown.show { display: block; }
+@keyframes dropIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+.dropdown-section { font-size: 0.63rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); padding: 6px 2px 4px; }
+.dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 7px; cursor: pointer;
+  color: var(--text); font-size: 0.85rem; font-weight: 500;
+  transition: all 0.12s; border: none; background: none;
+  font-family: 'Inter', sans-serif; width: 100%; text-align: left;
+}
+.dropdown-item:hover { background: var(--silver); }
+.dropdown-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+.dropdown-item svg { opacity: 0.55; flex-shrink: 0; }
+.dropdown-item.active svg { opacity: 1; }
+.dropdown-divider { height: 1px; background: var(--border); margin: 6px 0; }
+.content { padding: 24px 28px; flex: 1; }
+
+/* ═══ PAGES ═══ */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ═══ CARDS ═══ */
+.card {
+  background: var(--white); border-radius: var(--radius);
+  border: 1px solid var(--border); padding: 20px 22px;
+  margin-bottom: 14px; box-shadow: var(--shadow);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.card-title {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.88rem; font-weight: 600; color: var(--navy);
+}
+.card-title svg { color: var(--primary); }
+
+/* ═══ DASHBOARD ═══ */
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 18px; }
+.stat-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow);
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.stat-icon {
+  width: 38px; height: 38px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.stat-icon.blue { background: var(--primary-light); color: var(--primary); }
+.stat-icon.teal { background: var(--teal-faint); color: var(--teal); }
+.stat-icon.yellow { background: var(--yellow-faint); color: var(--yellow); }
+.stat-icon.green { background: var(--green-faint); color: var(--green); }
+.stat-info {}
+.stat-label { font-size: 0.72rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-size: 1.6rem; font-weight: 700; color: var(--navy); line-height: 1.2; margin-top: 2px; }
+.stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+/* ═══ FORMS ═══ */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; }
+.full { grid-column: 1 / -1; }
+label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); letter-spacing: 0.3px; text-transform: uppercase; margin-bottom: 5px; }
+input, select, textarea {
+  width: 100%; padding: 8px 11px;
+  border: 1px solid var(--border); border-radius: 6px;
+  font-family: 'Inter', sans-serif; font-size: 0.85rem; color: var(--text);
+  background: var(--white); transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0,97,239,0.1);
+}
+textarea { resize: vertical; min-height: 70px; }
+.input-unit { position: relative; }
+.input-unit input { padding-right: 36px; }
+.input-unit span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--muted); font-weight: 500; pointer-events: none; }
+
+/* ═══ SECTION TABS (removed) ═══ */
+.tab-panel { display: block; }
+
+/* ═══ ROM TABLE ═══ */
+.rom-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+.rom-table th { background: var(--silver); color: var(--muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.rom-table td { padding: 6px 10px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.rom-table tr:last-child td { border-bottom: none; }
+.rom-table input { padding: 5px 8px; font-size: 0.82rem; text-align: center; }
+.rom-normal { font-size: 0.72rem; color: var(--muted); }
+.rom-status { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.rom-status.ok { background: var(--green); }
+.rom-status.warn { background: var(--yellow); }
+.rom-status.bad { background: var(--red); }
+
+/* ═══ MFT ═══ */
+.mft-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.mft-item { border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
+.mft-name { font-size: 0.8rem; font-weight: 600; color: var(--navy); margin-bottom: 8px; }
+.mft-scale { display: flex; gap: 4px; }
+.mft-btn {
+  flex: 1; padding: 5px 2px; border: 1px solid var(--border); border-radius: 4px;
+  background: var(--white); font-size: 0.72rem; font-weight: 600; color: var(--muted);
+  cursor: pointer; text-align: center; transition: all 0.15s;
+}
+.mft-btn:hover { border-color: var(--primary); color: var(--primary); }
+.mft-btn.selected-0, .mft-btn.selected-1 { background: var(--red-faint); border-color: var(--red); color: var(--red); }
+.mft-btn.selected-2, .mft-btn.selected-3 { background: var(--yellow-faint); border-color: var(--yellow); color: var(--yellow); }
+.mft-btn.selected-4, .mft-btn.selected-5 { background: var(--green-faint); border-color: var(--green); color: var(--green); }
+
+/* ═══ VITALS ═══ */
+.vital-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.vital-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 12px; text-align: center; }
+.vital-label { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 8px; }
+.vital-input-wrap { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.vital-input-wrap input { text-align: center; font-size: 1.1rem; font-weight: 600; color: var(--navy); border: none; border-bottom: 2px solid var(--border); border-radius: 0; padding: 4px 0; width: 70px; }
+.vital-input-wrap input:focus { box-shadow: none; border-color: var(--primary); }
+.vital-unit { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+.vital-ref { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+
+/* ═══ FLAGS ═══ */
+.flags-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.flag-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; font-size: 0.8rem; transition: all 0.15s;
+}
+.flag-item:hover { border-color: var(--primary); background: var(--primary-faint); }
+.flag-item input[type=checkbox] { display: none; }
+.flag-item.checked-red { border-color: var(--red); background: var(--red-faint); color: #b91c1c; }
+.flag-item.checked-yellow { border-color: var(--yellow); background: var(--yellow-faint); color: #92400e; }
+.flag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ═══ VAS ═══ */
+input[type=range] {
+  -webkit-appearance: none; height: 5px; border: none; border-radius: 3px; padding: 0;
+  background: linear-gradient(to right, var(--primary) 0%, var(--primary) var(--val,50%), var(--border) var(--val,50%));
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 17px; height: 17px;
+  background: var(--primary); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,97,239,0.4);
+}
+.vas-labels { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+.vas-value { text-align: center; font-weight: 700; color: var(--primary); font-size: 0.95rem; margin-top: 2px; }
+
+/* ═══ TAGS ═══ */
+.tag-input-wrap { position: relative; }
+.tag-suggestions {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 0 0 6px 6px; max-height: 160px; overflow-y: auto;
+  z-index: 300; display: none; box-shadow: var(--shadow-md);
+}
+.tag-suggestions.show { display: block; }
+.tag-suggestion-item { padding: 8px 11px; font-size: 0.83rem; cursor: pointer; transition: background 0.1s; }
+.tag-suggestion-item:hover { background: var(--primary-light); color: var(--primary); }
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag {
+  background: var(--primary-light); color: var(--primary);
+  border-radius: 20px; padding: 3px 10px; font-size: 0.76rem; font-weight: 500;
+  display: flex; align-items: center; gap: 4px;
+}
+.tag button { background: none; border: none; cursor: pointer; color: var(--primary); font-size: 0.9rem; padding: 0; width: auto; line-height: 1; }
+
+/* ═══ BUTTONS ═══ */
+.btn {
+  padding: 8px 16px; border-radius: 6px;
+  font-family: 'Inter', sans-serif; font-size: 0.83rem; font-weight: 600;
+  cursor: pointer; border: none; transition: all 0.15s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 1px 3px rgba(0,97,239,0.3); }
+.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+.btn-dark { background: var(--navy); color: white; }
+.btn-dark:hover { background: #2d3554; }
+.btn-outline { background: white; color: var(--navy); border: 1px solid var(--border); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-ghost { background: none; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--silver); color: var(--text); }
+.btn-danger { background: var(--red-faint); color: var(--red); border: 1px solid #fecdd3; }
+.btn-danger:hover { background: #ffe4e6; }
+.btn-sm { padding: 5px 12px; font-size: 0.77rem; }
+.btn-xs { padding: 3px 9px; font-size: 0.72rem; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ═══ TABLE ═══ */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+th { background: var(--silver); color: var(--muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+td { padding: 11px 12px; border-bottom: 1px solid #f8f9fa; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafbfc; }
+
+/* ═══ BADGES ═══ */
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 0.71rem; font-weight: 600; }
+.badge-green { background: var(--green-faint); color: var(--green); }
+.badge-yellow { background: var(--yellow-faint); color: #92400e; }
+.badge-red { background: var(--red-faint); color: var(--red); }
+.badge-blue { background: var(--primary-light); color: var(--primary); }
+.badge-grey { background: var(--silver); color: var(--muted); }
+
+/* ═══ MODAL ═══ */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,31,54,0.45); z-index: 200;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; border-radius: 12px;
+  width: 90%; max-width: 680px; max-height: 90vh;
+  overflow-y: auto; padding: 28px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  animation: modalIn 0.18s ease;
+}
+@keyframes modalIn { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.modal-header h3 { font-size: 1rem; font-weight: 700; color: var(--navy); }
+.modal-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--muted); padding: 2px 6px; border-radius: 4px; }
+.modal-close:hover { background: var(--silver); }
+
+/* ═══ CALENDAR ═══ */
+.calendar-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.calendar-nav h3 { font-size: 0.95rem; font-weight: 600; color: var(--navy); }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.cal-header { text-align: center; font-size: 0.67rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); padding: 5px 0; }
+.cal-day { min-height: 68px; border: 1px solid var(--border); border-radius: 6px; padding: 5px; cursor: pointer; transition: all 0.12s; background: white; }
+.cal-day:hover { border-color: var(--primary); background: var(--primary-faint); }
+.cal-day.today { border-color: var(--primary); border-width: 2px; }
+.cal-day.other-month { background: var(--silver); opacity: 0.5; }
+.cal-day-num { font-size: 0.76rem; font-weight: 600; color: var(--text); }
+.cal-day.today .cal-day-num { color: var(--primary); }
+.cal-event { background: var(--primary); color: white; border-radius: 3px; padding: 2px 5px; font-size: 0.64rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-event.status-abgesagt { background: var(--red); }
+.cal-event.status-abgeschlossen { background: var(--green); }
+
+/* ═══ RECHNUNG ═══ */
+.rechnung-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.rechnung-table th { background: var(--navy); color: white; padding: 8px 11px; font-size: 0.74rem; text-align: left; }
+.rechnung-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); font-size: 0.83rem; }
+.rechnung-total { text-align: right; font-weight: 700; font-size: 0.95rem; color: var(--navy); margin-top: 8px; }
+
+/* ═══ ÜBUNGEN ═══ */
+.uebung-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.uebung-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: all 0.15s; }
+.uebung-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,97,239,0.1); }
+.uebung-cat { font-size: 0.67rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--primary); margin-bottom: 4px; }
+.uebung-name { font-weight: 600; color: var(--navy); margin-bottom: 3px; font-size: 0.88rem; }
+.uebung-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+/* ═══ PROTO OUTPUT ═══ */
+#proto-output { line-height: 1.7; font-size: 0.85rem; }
+#proto-output h2 { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--primary); margin: 18px 0 6px; }
+#proto-output p { margin-bottom: 5px; }
+#proto-output ul { padding-left: 15px; margin-bottom: 6px; }
+#proto-output li { margin-bottom: 3px; }
+#proto-output .phase-block { background: var(--primary-faint); border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 6px 0; }
+#proto-output .flag-warning { background: var(--yellow-faint); border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 5px 0; font-size: 0.82rem; color: #92400e; }
+#proto-output .flag-danger { background: var(--red-faint); border-left: 3px solid var(--red); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 5px 0; font-size: 0.82rem; color: #b91c1c; }
+.proto-header { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.proto-header h1 { font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+.proto-meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+
+/* ═══ KI DIAGNOSESUCHE ═══ */
+#ki-diag-result .ki-section { margin-bottom: 14px; }
+#ki-diag-result .ki-section-title {
+  font-size: 0.67rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+  color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+}
+#ki-diag-result .ki-block { background: var(--silver); border-radius: 6px; padding: 11px 13px; font-size: 0.83rem; line-height: 1.65; }
+#ki-diag-result .ki-block ul { padding-left: 15px; }
+#ki-diag-result .ki-block li { margin-bottom: 3px; }
+#ki-diag-result .ki-physio-block { background: var(--primary-faint); border: 1px solid #c7d8fb; border-radius: 6px; padding: 11px 13px; font-size: 0.83rem; line-height: 1.65; }
+#ki-diag-result .ki-physio-block ul { padding-left: 15px; }
+#ki-diag-result .ki-header { background: var(--navy); color: white; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+#ki-diag-result .ki-header h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 2px; }
+#ki-diag-result .ki-header p { font-size: 0.75rem; opacity: 0.6; }
+
+/* ═══ SPINNER ═══ */
+.spinner { width: 32px; height: 32px; border: 2.5px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══ SEARCH BAR ═══ */
+.search-wrap { position: relative; }
+.search-wrap input { padding-left: 34px; }
+.search-wrap::before { content: '⌕'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 1rem; z-index: 1; color: var(--muted); }
+
+/* ═══ EMPTY STATE ═══ */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.4; }
+
+/* ═══ API MODAL ═══ */
+#api-modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,31,54,0.5); z-index: 500;
+  align-items: center; justify-content: center; backdrop-filter: blur(3px);
+}
+#api-modal-overlay.show { display: flex; }
+
+@media (max-width: 700px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .uebung-grid, .mft-grid { grid-template-columns: 1fr 1fr; }
+  .flags-grid { grid-template-columns: 1fr 1fr; }
+  .vital-grid { grid-template-columns: 1fr 1fr; }
+  .content { padding: 14px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <div>
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-subtitle">Übersicht deiner Praxis</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div id="topbar-actions"></div>
+      <div class="menu-wrap">
+        <button class="menu-btn" onclick="toggleDropdown()" title="Menü">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="dropdown" id="main-dropdown">
+          <div class="dropdown-section">Navigation</div>
+          <button class="dropdown-item" onclick="showPage('dashboard');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</button>
+          <button class="dropdown-item" onclick="showPage('patienten');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Patienten</button>
+          <button class="dropdown-item" onclick="showPage('protokoll');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>Protokoll</button>
+          <button class="dropdown-item" onclick="showPage('kalender');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Kalender</button>
+          <button class="dropdown-item" onclick="showPage('uebungen');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 3v18"/><path d="M21 3v18"/></svg>Übungen</button>
+          <button class="dropdown-item" onclick="showPage('rechnungen');closeDropdown()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Rechnungen</button>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-section">Einstellungen</div>
+          <button class="dropdown-item" onclick="openApiModal();closeDropdown()">
+            <div class="api-badge-dot" id="api-dot" style="flex-shrink:0;"></div>
+            API-Key
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div class="stat-info"><div class="stat-label">Patienten</div><div class="stat-value" id="stat-patienten">0</div><div class="stat-sub">Gespeichert</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
+          <div class="stat-info"><div class="stat-label">Protokolle</div><div class="stat-value" id="stat-protokolle">0</div><div class="stat-sub">Erstellt</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div class="stat-info"><div class="stat-label">Termine heute</div><div class="stat-value" id="stat-termine">0</div><div class="stat-sub" id="stat-termine-sub">–</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="stat-info"><div class="stat-label">Rechnungen</div><div class="stat-value" id="stat-rechnungen">0</div><div class="stat-sub">Erstellt</div></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Nächste Termine</div></div>
+          <div id="dashboard-termine"><div class="empty-state"><div class="empty-icon">&#9679;</div><p>Keine Termine</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Letzte Patienten</div></div>
+          <div id="dashboard-patienten"><div class="empty-state"><div class="empty-icon">&#9675;</div><p>Keine Patienten</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PATIENTEN ═══ -->
+    <div class="page" id="page-patienten">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="search-wrap" style="flex:1;max-width:300px;"><input type="text" id="patient-search" placeholder="Patient suchen…" oninput="renderPatienten()"></div>
+          <button class="btn btn-primary btn-sm" onclick="openPatientModal()">+ Patient</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Name</th><th>Geburtsdatum</th><th>Diagnose</th><th>Therapeut</th><th>Aktionen</th></tr></thead>
+          <tbody id="patienten-table"></tbody></table>
+        </div>
+        <div id="patienten-empty" class="empty-state" style="display:none;"><div class="empty-icon">&#9675;</div><p>Noch keine Patienten</p></div>
+      </div>
+    </div>
+
+    <!-- ═══ PROTOKOLL ═══ -->
+    <div class="page" id="page-protokoll">
+
+      <!-- Stammdaten -->
+      <div id="tab-stamm">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Patientendaten</div></div>
+          <div class="grid-3">
+            <div><label>Vorname</label><input type="text" id="p-vorname" placeholder="Max"></div>
+            <div><label>Nachname</label><input type="text" id="p-nachname" placeholder="Mustermann"></div>
+            <div><label>Geburtsdatum</label><input type="date" id="p-geb"></div>
+            <div><label>Geschlecht</label><select id="p-geschlecht"><option value="">–</option><option>männlich</option><option>weiblich</option><option>divers</option></select></div>
+            <div><label>Therapeut/in</label><input type="text" id="p-therapeut" placeholder="Dein Name"></div>
+            <div><label>Datum</label><input type="date" id="p-datum"></div>
+            <div><label>Beruf</label><input type="text" id="p-beruf" placeholder="z.B. Büroangestellte/r"></div>
+            <div><label>Telefon</label><input type="text" id="p-telefon"></div>
+            <div><label>Krankenkasse</label><input type="text" id="p-kasse" placeholder="z.B. AOK, TK, PKV…"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: Befund -->
+      <div id="tab-befund">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Diagnose & Befund</div></div>
+          <div class="grid-2">
+            <div class="full">
+              <label>Diagnose(n)</label>
+              <div class="tag-input-wrap">
+                <input type="text" id="diag-input" placeholder="z.B. LWS-Syndrom…" autocomplete="off" oninput="diagSuggest()">
+                <div class="tag-suggestions" id="diag-suggestions"></div>
+              </div>
+              <div class="tags-wrap" id="diag-tags"></div>
+            </div>
+            <div><label>Beschwerdedauer</label>
+              <select id="p-dauer"><option value="">–</option><option>akut (&lt;6 Wochen)</option><option>subakut (6–12 Wochen)</option><option>chronisch (&gt;12 Wochen)</option></select>
+            </div>
+            <div><label>Lokalisation</label><input type="text" id="p-lokal" placeholder="z.B. LWS, rechte Schulter"></div>
+            <div class="full"><label>Schmerzcharakter</label>
+              <select id="p-schmerzchar"><option value="">–</option><option>nozizeptiv (dumpf, drückend)</option><option>neuropathisch (brennend, ausstrahlend)</option><option>mechanisch (belastungsabhängig)</option><option>entzündlich (Morgensteifigkeit)</option><option>muskulär (Verspannung)</option></select>
+            </div>
+            <div class="full">
+              <label>Schmerzintensität VAS (0–10)</label>
+              <input type="range" id="p-vas" min="0" max="10" value="5" step="1" oninput="updateVas(this)">
+              <div class="vas-labels"><span>0 – kein Schmerz</span><span>10 – max. Schmerz</span></div>
+              <div class="vas-value" id="vas-display">5 / 10</div>
+            </div>
+            <div class="full"><label>Anamnese / Klinischer Befund</label>
+              <textarea id="p-anamnese" placeholder="Bewegungseinschränkungen, Kraftdefizite, Vorgeschichte…"></textarea>
+            </div>
+            <div class="full"><label>Klinische Tests (Assessment)</label>
+              <textarea id="p-tests" placeholder="z.B. Lasègue positiv bei 45°, Spurling-Test negativ, Thomastest positiv rechts…"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ROM / MFT -->
+      <div id="tab-rom">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 3 3 21"/><path d="M21 21 3 3"/></svg>Range of Motion (ROM)</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="rom-region" onchange="renderROM()" style="width:auto;font-size:0.78rem;padding:5px 8px;">
+                <option value="lws">LWS / Rücken</option>
+                <option value="hws">HWS / Nacken</option>
+                <option value="schulter">Schulter</option>
+                <option value="knie">Knie</option>
+                <option value="hüfte">Hüfte</option>
+                <option value="osg">OSG / Fuß</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="rom-table">
+              <thead><tr><th>Bewegung</th><th>Normwert</th><th>Aktiv Links</th><th>Aktiv Rechts</th><th>Passiv Links</th><th>Passiv Rechts</th><th>Schmerz</th></tr></thead>
+              <tbody id="rom-tbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:12px;"><label>Notizen ROM</label><textarea id="rom-notes" style="min-height:50px;" placeholder="Endgefühl, Schmerzbogen, Besonderheiten…"></textarea></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3l-7 3a3 3 0 0 0 0 6l7 3a3 3 0 1 0 3-5.2L12 12l6-4.8A3 3 0 0 0 18 3z"/></svg>Muskelfunktionstests (MFT) nach Janda</div>
+          </div>
+          <div class="table-wrap">
+            <table class="rom-table">
+              <thead><tr><th>Muskel</th><th>Kraft 0–5</th><th>Seite</th><th>Schmerz</th><th>Befund</th><th></th></tr></thead>
+              <tbody id="mft-tbody"></tbody>
+            </table>
+          </div>
+          <button onclick="addMFTRow()" style="width:100%;margin-top:10px;padding:10px;border:2px dashed var(--border);border-radius:7px;background:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:0.83rem;font-weight:600;color:var(--muted);transition:all 0.15s;" onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary)';this.style.background='var(--primary-faint)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)';this.style.background='none'">
+            + Muskel hinzufügen
+          </button>
+          <div style="margin-top:12px;"><label>Notizen MFT</label><textarea id="mft-notes" style="min-height:50px;" placeholder="Kompensationsmuster, Schmerzangaben, Beobachtungen…"></textarea></div>
+        </div>
+      </div>
+
+      <!-- TAB: Vitalparameter -->
+      <div id="tab-vitals">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Vitalparameter</div></div>
+          <div class="vital-grid">
+            <div class="vital-card">
+              <div class="vital-label">Blutdruck</div>
+              <div style="display:flex;align-items:center;gap:4px;justify-content:center;">
+                <input type="number" id="vit-rr-sys" placeholder="120" style="width:56px;text-align:center;font-size:1rem;font-weight:600;border:none;border-bottom:2px solid var(--border);border-radius:0;padding:4px 0;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+                <span style="font-weight:700;color:var(--muted)">/</span>
+                <input type="number" id="vit-rr-dia" placeholder="80" style="width:56px;text-align:center;font-size:1rem;font-weight:600;border:none;border-bottom:2px solid var(--border);border-radius:0;padding:4px 0;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'">
+              </div>
+              <div class="vital-unit" style="text-align:center;margin-top:4px;">mmHg</div>
+              <div class="vital-ref">Normal: 120/80</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Puls</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-puls" placeholder="72"><span class="vital-unit">bpm</span></div>
+              <div class="vital-ref">Normal: 60–100</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Sauerstoffsättigung</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-spo2" placeholder="98"><span class="vital-unit">%</span></div>
+              <div class="vital-ref">Normal: ≥95%</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Atemfrequenz</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-af" placeholder="16"><span class="vital-unit">/min</span></div>
+              <div class="vital-ref">Normal: 12–20</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Temperatur</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-temp" placeholder="36.6" step="0.1"><span class="vital-unit">°C</span></div>
+              <div class="vital-ref">Normal: 36.3–37.4</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Gewicht</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-gew" placeholder="70"><span class="vital-unit">kg</span></div>
+              <div class="vital-ref">–</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">Größe</div>
+              <div class="vital-input-wrap"><input type="number" id="vit-groesse" placeholder="175"><span class="vital-unit">cm</span></div>
+              <div class="vital-ref">–</div>
+            </div>
+            <div class="vital-card">
+              <div class="vital-label">BMI</div>
+              <div class="vital-input-wrap"><input type="text" id="vit-bmi" placeholder="–" readonly style="background:var(--silver);"><span class="vital-unit"></span></div>
+              <div class="vital-ref">Normal: 18.5–25</div>
+            </div>
+          </div>
+          <div style="margin-top:14px;"><label>Notizen Vitalparameter</label><textarea id="vit-notes" style="min-height:50px;" placeholder="Besonderheiten, Medikamente, Kontraindikationen…"></textarea></div>
+        </div>
+      </div>
+
+      <!-- TAB: FLAGS -->
+      <div id="tab-flags">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>Red & Yellow Flags</div></div>
+          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;">Aktiviere alle zutreffenden Warnsignale – sie fließen automatisch ins Protokoll ein.</p>
+          <div class="flags-grid" id="flags-grid">
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Nächtlicher Ruheschmerz"><span class="flag-dot" style="background:var(--red)"></span>Nächtlicher Ruheschmerz<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Ungewollter Gewichtsverlust"><span class="flag-dot" style="background:var(--red)"></span>Ungewollter Gewichtsverlust<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Blasen-/Mastdarmstörungen"><span class="flag-dot" style="background:var(--red)"></span>Blasen-/Mastdarmstörungen<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Neurologische Ausfälle"><span class="flag-dot" style="background:var(--red)"></span>Neurologische Ausfälle<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Traumaanamnese"><span class="flag-dot" style="background:var(--red)"></span>Traumaanamnese<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'red')" data-label="Tumoranamnese / Fieber"><span class="flag-dot" style="background:var(--red)"></span>Tumoranamnese / Fieber<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Katastrophisieren"><span class="flag-dot" style="background:var(--yellow)"></span>Katastrophisieren<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Kinesiophobie"><span class="flag-dot" style="background:var(--yellow)"></span>Kinesiophobie<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Sozialer Rückzug"><span class="flag-dot" style="background:var(--yellow)"></span>Sozialer Rückzug<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Geringe Selbstwirksamkeit"><span class="flag-dot" style="background:var(--yellow)"></span>Geringe Selbstwirksamkeit<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Arbeitsplatzkonflikte"><span class="flag-dot" style="background:var(--yellow)"></span>Arbeitsplatzkonflikte<input type="checkbox"></div>
+            <div class="flag-item" onclick="toggleFlag(this,'yellow')" data-label="Depressive Symptomatik"><span class="flag-dot" style="background:var(--yellow)"></span>Depressive Symptomatik<input type="checkbox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: Ziele & Plan -->
+      <div id="tab-ziele">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Therapieziele & Maßnahmen</div></div>
+          <div class="grid-2">
+            <div><label>Kurzfristige Ziele</label><textarea id="p-zkurz" placeholder="VAS ≤3, Beweglichkeit verbessern…"></textarea></div>
+            <div><label>Langfristige Ziele</label><textarea id="p-zlang" placeholder="Rückkehr Arbeit, Sport, Alltag…"></textarea></div>
+            <div class="full"><label>Maßnahmen / Techniken</label><textarea id="p-massnahmen" placeholder="Manuelle Therapie, Kräftigung, Gangschulung…"></textarea></div>
+            <div><label>Frequenz</label><select id="p-freq"><option value="">–</option><option>1× / Woche</option><option>2× / Woche</option><option>3× / Woche</option><option>täglich</option></select></div>
+            <div><label>Einheiten geplant</label><input type="number" id="p-einh" placeholder="z.B. 10" min="1" max="60"></div>
+            <div class="full"><label>Heimübungsprogramm</label><textarea id="p-heim" placeholder="3× täglich Dehnung Hüftbeuger, Kräftigung Gluteus…"></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row" style="justify-content:center;margin:4px 0 16px;">
+        <button class="btn btn-primary" onclick="generateProtokoll()">Protokoll generieren</button>
+        <button class="btn btn-outline" onclick="savePatientFromForm()">Patient speichern</button>
+        <button class="btn btn-ghost" onclick="resetProtoForm()">Zurücksetzen</button>
+      </div>
+
+      <div id="proto-loading" style="display:none;text-align:center;padding:30px;"><div class="spinner"></div><p style="color:var(--muted);font-size:0.82rem;">Protokoll wird erstellt…</p></div>
+
+      <div id="proto-result" style="display:none;" class="card">
+        <div class="card-header">
+          <div class="card-title">Generiertes Protokoll</div>
+          <div class="btn-row">
+            <button class="btn btn-dark btn-sm" onclick="exportProtoPDF()">PDF exportieren</button>
+            <button class="btn btn-outline btn-sm" onclick="copyProtoText()">Kopieren</button>
+          </div>
+        </div>
+        <div id="proto-output"></div>
+      </div>
+
+      <!-- KI DIAGNOSESUCHE -->
+      <div class="card" style="border-top:3px solid var(--primary);">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            KI-Diagnosesuche
+          </div>
+          <span style="font-size:0.72rem;color:var(--muted);">Definition · Strukturen · Tests · Behandlung · Quellen</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;">
+          <input type="text" id="ki-diag-input" placeholder="Diagnose eingeben, z.B. Gonarthrose, Schulterimpingement…" style="flex:1;" onkeydown="if(event.key==='Enter') searchDiagnose()">
+          <button class="btn btn-primary" onclick="searchDiagnose()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Suchen
+          </button>
+        </div>
+        <div id="ki-diag-result" style="display:none;margin-top:14px;"></div>
+      </div>
+
+    </div><!-- /page-protokoll -->
+
+    <!-- ═══ KALENDER ═══ -->
+    <div class="page" id="page-kalender">
+      <div class="card">
+        <div class="calendar-nav">
+          <button class="btn btn-ghost btn-sm" onclick="prevMonth()">&#8249; Zurück</button>
+          <h3 id="cal-month-label"></h3>
+          <button class="btn btn-ghost btn-sm" onclick="nextMonth()">Weiter &#8250;</button>
+        </div>
+        <div class="cal-grid" id="cal-headers"></div>
+        <div class="cal-grid" id="cal-days" style="margin-top:3px;"></div>
+      </div>
+      <div class="card" id="day-appointments" style="display:none;">
+        <div class="card-header"><div class="card-title" id="day-appt-title">Termine</div></div>
+        <div id="day-appt-list"></div>
+      </div>
+    </div>
+
+    <!-- ═══ ÜBUNGEN ═══ -->
+    <div class="page" id="page-uebungen">
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <div class="search-wrap" style="flex:1;min-width:180px;"><input type="text" id="uebung-search" placeholder="Übung suchen…" oninput="renderUebungen()"></div>
+          <select id="uebung-cat-filter" onchange="renderUebungen()" style="width:auto;">
+            <option value="">Alle Kategorien</option>
+            <option>LWS / Rücken</option><option>HWS / Nacken</option><option>Schulter</option>
+            <option>Knie</option><option>Hüfte</option><option>Sprunggelenk</option><option>Allgemein / Kraft</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openUebungModal()">+ Übung</button>
+        </div>
+      </div>
+      <div class="uebung-grid" id="uebungen-grid"></div>
+      <div id="uebungen-empty" class="empty-state" style="display:none;"><div class="empty-icon">&#9670;</div><p>Keine Übungen gefunden</p></div>
+    </div>
+
+    <!-- ═══ RECHNUNGEN ═══ -->
+    <div class="page" id="page-rechnungen">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <span style="font-size:0.82rem;color:var(--muted);">Alle Rechnungen</span>
+          <button class="btn btn-primary btn-sm" onclick="openRechnungModal()">+ Rechnung</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Nr.</th><th>Patient</th><th>Datum</th><th>Betrag</th><th>Status</th><th>Aktionen</th></tr></thead>
+          <tbody id="rechnungen-table"></tbody></table>
+        </div>
+        <div id="rechnungen-empty" class="empty-state" style="display:none;"><div class="empty-icon">&#9632;</div><p>Noch keine Rechnungen</p></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+<!-- API -->
+<div id="api-modal-overlay" onclick="closeApiModal(event)">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header"><h3>API-Key konfigurieren</h3><button class="modal-close" onclick="closeApiModal()">&#215;</button></div>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">Key wird lokal gespeichert. Erhältlich auf <strong>console.anthropic.com</strong></p>
+    <label>API-Key</label><input type="password" id="modal-api-key" placeholder="sk-ant-…" style="margin-bottom:12px;">
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveApiKey()">Speichern</button><button class="btn btn-outline" onclick="closeApiModal()">Abbrechen</button></div>
+    <p id="api-save-status" style="font-size:0.75rem;color:var(--green);margin-top:8px;"></p>
+  </div>
+</div>
+
+<!-- Patient -->
+<div class="modal-overlay" id="patient-modal-overlay" onclick="closePatientModal(event)">
+  <div class="modal">
+    <div class="modal-header"><h3>Patient hinzufügen</h3><button class="modal-close" onclick="closePatientModal()">&#215;</button></div>
+    <div class="grid-2">
+      <div><label>Vorname</label><input type="text" id="pm-vorname"></div>
+      <div><label>Nachname</label><input type="text" id="pm-nachname"></div>
+      <div><label>Geburtsdatum</label><input type="date" id="pm-geb"></div>
+      <div><label>Geschlecht</label><select id="pm-geschlecht"><option>–</option><option>männlich</option><option>weiblich</option><option>divers</option></select></div>
+      <div><label>Telefon</label><input type="text" id="pm-telefon"></div>
+      <div><label>Therapeut/in</label><input type="text" id="pm-therapeut"></div>
+      <div class="full"><label>Diagnose</label><input type="text" id="pm-diagnose"></div>
+      <div class="full"><label>Notizen</label><textarea id="pm-notizen"></textarea></div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="savePatient()">Speichern</button>
+      <button class="btn btn-outline" onclick="closePatientModal()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Termin -->
+<div class="modal-overlay" id="termin-modal-overlay" onclick="closeTerminModal(event)">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header"><h3>Termin eintragen</h3><button class="modal-close" onclick="closeTerminModal()">&#215;</button></div>
+    <div class="grid-2">
+      <div class="full"><label>Patientenname</label><input type="text" id="tm-patient"></div>
+      <div><label>Datum</label><input type="date" id="tm-datum"></div>
+      <div><label>Uhrzeit</label><input type="time" id="tm-uhrzeit" value="09:00"></div>
+      <div><label>Dauer (Min)</label><input type="number" id="tm-dauer" value="45" min="15" step="15"></div>
+      <div><label>Behandlungsart</label><select id="tm-art"><option>Erstbehandlung</option><option>Folgebehandlung</option><option>Manuelle Therapie</option><option>KGG</option><option>MLD</option><option>Hausbesuch</option></select></div>
+      <div><label>Status</label><select id="tm-status"><option value="geplant">geplant</option><option value="abgeschlossen">abgeschlossen</option><option value="abgesagt">abgesagt</option></select></div>
+      <div class="full"><label>Notizen</label><textarea id="tm-notizen" style="min-height:50px;"></textarea></div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="saveTermin()">Speichern</button>
+      <button class="btn btn-outline" onclick="closeTerminModal()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rechnung -->
+<div class="modal-overlay" id="rechnung-modal-overlay" onclick="closeRechnungModal(event)">
+  <div class="modal">
+    <div class="modal-header"><h3>Rechnung erstellen</h3><button class="modal-close" onclick="closeRechnungModal()">&#215;</button></div>
+    <div class="grid-2">
+      <div class="full"><label>Patientenname</label><input type="text" id="rm-patient"></div>
+      <div><label>Rechnungsdatum</label><input type="date" id="rm-datum"></div>
+      <div><label>Rechnungsnummer</label><input type="text" id="rm-nr"></div>
+      <div><label>Therapeut/in</label><input type="text" id="rm-therapeut"></div>
+      <div class="full"><label>Adresse Patient</label><input type="text" id="rm-adresse"></div>
+    </div>
+    <div style="margin:14px 0 8px;"><label style="margin-bottom:8px;display:block;">Positionen</label>
+      <div id="rm-positionen"><div class="rm-pos grid-3" style="margin-bottom:7px;"><input type="text" placeholder="Beschreibung"><input type="number" placeholder="Preis (€)" min="0" step="0.01"><input type="number" placeholder="Anzahl" value="1" min="1"></div></div>
+      <button class="btn btn-ghost btn-sm" onclick="addRechnungPosition()">+ Position</button>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="saveRechnung()">Speichern & Vorschau</button>
+      <button class="btn btn-outline" onclick="closeRechnungModal()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Übung -->
+<div class="modal-overlay" id="uebung-modal-overlay" onclick="closeUebungModal(event)">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header"><h3>Übung hinzufügen</h3><button class="modal-close" onclick="closeUebungModal()">&#215;</button></div>
+    <div class="grid-2">
+      <div class="full"><label>Name</label><input type="text" id="um-name"></div>
+      <div><label>Kategorie</label><select id="um-cat"><option>LWS / Rücken</option><option>HWS / Nacken</option><option>Schulter</option><option>Knie</option><option>Hüfte</option><option>Sprunggelenk</option><option>Allgemein / Kraft</option></select></div>
+      <div><label>Sets × Wdh.</label><input type="text" id="um-sets" placeholder="z.B. 3 × 15"></div>
+      <div class="full"><label>Beschreibung</label><textarea id="um-desc"></textarea></div>
+      <div class="full"><label>Kontraindikationen</label><input type="text" id="um-kontra"></div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="saveUebung()">Speichern</button>
+      <button class="btn btn-outline" onclick="closeUebungModal()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rechnung Vorschau -->
+<div class="modal-overlay" id="rechnung-preview-overlay" onclick="closeRechnungPreview(event)">
+  <div class="modal" style="max-width:660px;">
+    <div class="modal-header"><h3>Rechnungsvorschau</h3><button class="modal-close" onclick="closeRechnungPreview()">&#215;</button></div>
+    <div id="rechnung-preview-content" style="font-size:0.85rem;line-height:1.7;"></div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-dark btn-sm" onclick="exportRechnungPDF()">PDF exportieren</button>
+      <button class="btn btn-outline btn-sm" onclick="closeRechnungPreview()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ DB ═══
+const DB = {
+  get: k => JSON.parse(localStorage.getItem('physio_' + k) || '[]'),
+  set: (k, v) => localStorage.setItem('physio_' + k, JSON.stringify(v)),
+};
+let patienten = DB.get('patienten');
+let termine = DB.get('termine');
+let rechnungen = DB.get('rechnungen');
+let uebungen = DB.get('uebungen');
+let selectedDiagnosen = [];
+
+// ═══ DROPDOWN MENU ═══
+function toggleDropdown() {
+  document.getElementById('main-dropdown').classList.toggle('show');
+}
+function closeDropdown() {
+  document.getElementById('main-dropdown').classList.remove('show');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.menu-wrap')) closeDropdown();
+});
+
+// ═══ NAV ═══
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.topnav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.dropdown-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const navBtn = document.getElementById('nav-' + id);
+  if (navBtn) navBtn.classList.add('active');
+  const titles = { dashboard:['Dashboard','Übersicht deiner Praxis'], patienten:['Patienten','Patientenverwaltung'], protokoll:['Protokoll','Befunderhebung & Behandlungsprotokoll'], kalender:['Kalender','Terminplanung'], uebungen:['Übungsbibliothek','Übungen verwalten'], rechnungen:['Rechnungen','Abrechnungsverwaltung'] };
+  const t = titles[id] || [id,''];
+  document.getElementById('page-title').textContent = t[0];
+  document.getElementById('page-subtitle').textContent = t[1];
+  closeDropdown();
+  const actions = document.getElementById('topbar-actions');
+  actions.innerHTML = '';
+  if (id === 'kalender') { const btn = document.createElement('button'); btn.className = 'btn btn-primary btn-sm'; btn.textContent = '+ Termin'; btn.onclick = () => openTerminModal(); actions.appendChild(btn); }
+  if (id === 'dashboard') updateDashboard();
+  if (id === 'patienten') renderPatienten();
+  if (id === 'kalender') renderCalendar();
+  if (id === 'uebungen') renderUebungen();
+  if (id === 'rechnungen') renderRechnungen();
+}
+
+// ═══ DASHBOARD ═══
+function updateDashboard() {
+  document.getElementById('stat-patienten').textContent = patienten.length;
+  document.getElementById('stat-protokolle').textContent = DB.get('protokolle').length;
+  document.getElementById('stat-rechnungen').textContent = rechnungen.length;
+  const today = new Date().toISOString().split('T')[0];
+  const todayT = termine.filter(t => t.datum === today);
+  document.getElementById('stat-termine').textContent = todayT.length;
+  document.getElementById('stat-termine-sub').textContent = today;
+  const future = termine.filter(t => t.datum >= today).sort((a,b) => a.datum.localeCompare(b.datum)).slice(0,4);
+  const dt = document.getElementById('dashboard-termine');
+  dt.innerHTML = future.length ? future.map(t => `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:0.83rem;"><div><strong>${t.patient}</strong><br><span style="color:var(--muted);font-size:0.77rem;">${t.art||'Behandlung'}</span></div><div style="text-align:right;"><span style="color:var(--navy)">${formatDate(t.datum)}</span><br><span style="color:var(--muted);font-size:0.77rem;">${t.uhrzeit||''}</span></div></div>`).join('') : '<div class="empty-state"><div class="empty-icon">&#9679;</div><p>Keine Termine</p></div>';
+  const dp = document.getElementById('dashboard-patienten');
+  dp.innerHTML = patienten.length ? patienten.slice(-4).reverse().map(p => `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:0.83rem;"><div><strong>${p.vorname} ${p.nachname}</strong><br><span style="color:var(--muted);font-size:0.77rem;">${p.diagnose||'–'}</span></div><span class="badge badge-blue">${p.therapeut||'–'}</span></div>`).join('') : '<div class="empty-state"><div class="empty-icon">&#9675;</div><p>Keine Patienten</p></div>';
+}
+
+// ═══ PATIENTEN ═══
+function renderPatienten() {
+  const search = document.getElementById('patient-search')?.value.toLowerCase()||'';
+  const filtered = patienten.filter(p => (p.vorname+' '+p.nachname+' '+p.diagnose).toLowerCase().includes(search));
+  const tbody = document.getElementById('patienten-table');
+  const empty = document.getElementById('patienten-empty');
+  if (!filtered.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = filtered.map(p => `<tr><td><strong>${p.vorname} ${p.nachname}</strong></td><td>${p.geb||'–'}</td><td>${p.diagnose||'–'}</td><td>${p.therapeut||'–'}</td><td><div style="display:flex;gap:5px;"><button class="btn btn-outline btn-xs" onclick="loadPatientToForm(${patienten.indexOf(p)})">Protokoll</button><button class="btn btn-danger btn-xs" onclick="deletePatient(${patienten.indexOf(p)})">&#215;</button></div></td></tr>`).join('');
+}
+function openPatientModal() { document.getElementById('patient-modal-overlay').classList.add('show'); }
+function closePatientModal(e) { if (!e||e.target===document.getElementById('patient-modal-overlay')) document.getElementById('patient-modal-overlay').classList.remove('show'); }
+function savePatient() {
+  const p = { vorname:document.getElementById('pm-vorname').value.trim(), nachname:document.getElementById('pm-nachname').value.trim(), geb:document.getElementById('pm-geb').value, geschlecht:document.getElementById('pm-geschlecht').value, telefon:document.getElementById('pm-telefon').value, therapeut:document.getElementById('pm-therapeut').value, diagnose:document.getElementById('pm-diagnose').value, notizen:document.getElementById('pm-notizen').value, id:Date.now() };
+  if (!p.vorname) { alert('Vorname eingeben.'); return; }
+  patienten.push(p); DB.set('patienten', patienten); closePatientModal(); renderPatienten();
+  ['pm-vorname','pm-nachname','pm-telefon','pm-diagnose','pm-notizen'].forEach(id => document.getElementById(id).value='');
+}
+function deletePatient(i) { if (!confirm('Patient löschen?')) return; patienten.splice(i,1); DB.set('patienten',patienten); renderPatienten(); }
+function loadPatientToForm(i) {
+  const p = patienten[i]; showPage('protokoll');
+  document.getElementById('p-vorname').value = p.vorname||'';
+  document.getElementById('p-nachname').value = p.nachname||'';
+  document.getElementById('p-geb').value = p.geb||'';
+  document.getElementById('p-therapeut').value = p.therapeut||'';
+  if (p.diagnose) { selectedDiagnosen=[p.diagnose]; renderDiagTags(); }
+}
+function savePatientFromForm() {
+  const p = { vorname:document.getElementById('p-vorname').value.trim(), nachname:document.getElementById('p-nachname').value.trim(), geb:document.getElementById('p-geb').value, geschlecht:document.getElementById('p-geschlecht').value, therapeut:document.getElementById('p-therapeut').value, diagnose:selectedDiagnosen.join(', '), id:Date.now() };
+  if (!p.vorname) { alert('Vorname eingeben.'); return; }
+  patienten.push(p); DB.set('patienten',patienten); alert('Patient gespeichert!');
+}
+
+// ═══ DIAGNOSE AUTOCOMPLETE ═══
+const DIAGNOSEN = ['LWS-Syndrom','HWS-Syndrom','BWS-Syndrom','Lumbago','Ischialgie','Bandscheibenvorfall L4/5','Bandscheibenvorfall L5/S1','Spinalkanalstenose','Spondylolisthesis','Schulterimpingement','Rotatorenmanschetten-Ruptur','Frozen Shoulder','AC-Gelenk-Arthrose','Epikondylitis lateralis','Epikondylitis medialis','Karpaltunnelsyndrom','Gonarthrose','Meniskusläsion','VKB-Ruptur','Patellofemorale Schmerz','Tractus-iliotibialis-Syndrom','Koxarthrose','Hüftimpingement','Trochanter-Bursitis','OSG-Distorsion','Achillestendinopathie','Plantarfasziitis','Fibromyalgie','Morbus Parkinson','Post-COVID-Syndrom','Osteoporose','Rheumatoide Arthritis'];
+function diagSuggest() {
+  const val = document.getElementById('diag-input').value.toLowerCase();
+  const sug = document.getElementById('diag-suggestions');
+  if (!val) { sug.classList.remove('show'); return; }
+  const matches = DIAGNOSEN.filter(d => d.toLowerCase().includes(val));
+  if (!matches.length) { sug.classList.remove('show'); return; }
+  sug.innerHTML = matches.map(m => `<div class="tag-suggestion-item" onclick="addDiag('${m}')">${m}</div>`).join('');
+  sug.classList.add('show');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.tag-input-wrap')) document.getElementById('diag-suggestions')?.classList.remove('show'); });
+document.addEventListener('keydown', e => { if (e.key==='Enter' && document.activeElement.id==='diag-input') { const v=document.getElementById('diag-input').value.trim(); if(v) addDiag(v); }});
+function addDiag(name) { if (!selectedDiagnosen.includes(name)) selectedDiagnosen.push(name); renderDiagTags(); document.getElementById('diag-input').value=''; document.getElementById('diag-suggestions').classList.remove('show'); }
+function removeDiag(name) { selectedDiagnosen=selectedDiagnosen.filter(d=>d!==name); renderDiagTags(); }
+function renderDiagTags() { document.getElementById('diag-tags').innerHTML=selectedDiagnosen.map(d=>`<span class="tag">${d}<button onclick="removeDiag('${d}')">&#215;</button></span>`).join(''); }
+
+// ═══ VAS ═══
+function updateVas(el) { el.style.setProperty('--val',(el.value/10*100)+'%'); document.getElementById('vas-display').textContent=el.value+' / 10'; }
+
+// ═══ FLAGS ═══
+function toggleFlag(el, type) { const cb=el.querySelector('input'); cb.checked=!cb.checked; el.classList.remove('checked-red','checked-yellow'); if(cb.checked) el.classList.add(type==='red'?'checked-red':'checked-yellow'); }
+function getFlags() { const red=[],yellow=[]; document.querySelectorAll('.flag-item').forEach(el=>{ if(el.querySelector('input').checked){ const l=el.getAttribute('data-label'); if(el.classList.contains('checked-red')) red.push(l); else yellow.push(l); }}); return {red,yellow}; }
+
+// ═══ ROM ═══
+const ROM_DATA = {
+  lws: [['Flexion','80°'],['Extension','30°'],['Lateralflexion li.','40°'],['Lateralflexion re.','40°'],['Rotation li.','40°'],['Rotation re.','40°']],
+  hws: [['Flexion','45°'],['Extension','45°'],['Lateralflexion li.','45°'],['Lateralflexion re.','45°'],['Rotation li.','70°'],['Rotation re.','70°']],
+  schulter: [['Flexion','180°'],['Extension','40°'],['Abduktion','180°'],['Adduktion','30°'],['AR','60°'],['IR','70°']],
+  knie: [['Flexion','135°'],['Extension','0°'],['Hyperextension','5°'],['IR (90° Flex)','30°'],['AR (90° Flex)','40°'],['–','–']],
+  hüfte: [['Flexion','130°'],['Extension','15°'],['Abduktion','45°'],['Adduktion','30°'],['AR','45°'],['IR','35°']],
+  osg: [['Dorsalextension','20°'],['Plantarflexion','50°'],['Inversion','35°'],['Eversion','20°'],['–','–'],['–','–']]
+};
+function renderROM() {
+  const region = document.getElementById('rom-region').value;
+  const rows = ROM_DATA[region] || [];
+  document.getElementById('rom-tbody').innerHTML = rows.filter(r=>r[0]!=='–').map((r,i) => `
+    <tr>
+      <td style="font-weight:500">${r[0]}</td>
+      <td><span class="rom-normal">${r[1]}</span></td>
+      <td><input type="text" placeholder="°" style="width:60px" id="rom-al-${i}"></td>
+      <td><input type="text" placeholder="°" style="width:60px" id="rom-ar-${i}"></td>
+      <td><input type="text" placeholder="°" style="width:60px" id="rom-pl-${i}"></td>
+      <td><input type="text" placeholder="°" style="width:60px" id="rom-pr-${i}"></td>
+      <td>
+        <select style="width:80px;font-size:0.75rem;padding:4px 6px;" id="rom-pain-${i}">
+          <option value="">–</option><option>0 – nein</option><option>1–3 leicht</option><option>4–6 mittel</option><option>7–10 stark</option>
+        </select>
+      </td>
+    </tr>`).join('');
+}
+
+// ═══ MFT ═══
+let mftRowCount = 0;
+const MFT_SUGGESTIONS = ['M. gluteus maximus','M. gluteus medius','M. gluteus minimus','M. iliopsoas','M. rectus femoris','Quadrizeps (gesamt)','Ischiokrurale','M. gastrocnemius','M. soleus','M. tibialis anterior','M. trapezius (kaudal)','M. trapezius (kranial)','Rhomboiden','M. serratus anterior','M. deltoideus','Rotatoren (IR)','Rotatoren (AR)','Bauchmuskulatur','M. erector spinae','M. piriformis','Hüftabduktoren','Hüftadduktoren','M. biceps brachii','M. triceps brachii'];
+
+function renderMFT() {
+  // Start empty — user adds rows manually
+}
+
+function addMFTRow(muscleName) {
+  const id = mftRowCount++;
+  const tbody = document.getElementById('mft-tbody');
+  const tr = document.createElement('tr');
+  tr.id = `mft-row-${id}`;
+  tr.innerHTML = `
+    <td style="min-width:180px;position:relative;">
+      <input type="text" value="${muscleName||''}" placeholder="Muskel eingeben…" 
+        style="width:100%;font-size:0.82rem;" 
+        oninput="mftSuggest(this,${id})"
+        onfocus="mftSuggest(this,${id})"
+        autocomplete="off">
+      <div id="mft-sug-${id}" style="position:absolute;top:100%;left:0;right:0;background:white;border:1px solid var(--border);border-radius:0 0 6px 6px;max-height:140px;overflow-y:auto;z-index:200;display:none;box-shadow:var(--shadow-md);"></div>
+    </td>
+    <td>
+      <div style="display:flex;gap:2px;">
+        ${[0,1,2,3,4,5].map(v=>`<button type="button" onclick="selectMFTGrade(this,${id},${v})" style="width:26px;height:26px;border:1px solid var(--border);border-radius:4px;background:white;font-size:0.75rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.1s;" data-mft-id="${id}" data-grade="${v}">${v}</button>`).join('')}
+      </div>
+    </td>
+    <td>
+      <select style="width:80px;font-size:0.78rem;padding:4px 6px;">
+        <option>bds.</option><option>links</option><option>rechts</option>
+      </select>
+    </td>
+    <td>
+      <select style="width:90px;font-size:0.78rem;padding:4px 6px;">
+        <option value="">–</option><option>kein</option><option>leicht</option><option>mittel</option><option>stark</option>
+      </select>
+    </td>
+    <td><input type="text" placeholder="Notiz…" style="width:120px;font-size:0.8rem;"></td>
+    <td><button type="button" onclick="document.getElementById('mft-row-${id}').remove()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;padding:2px 4px;">&#215;</button></td>
+  `;
+  tbody.appendChild(tr);
+  // Close suggestions on outside click
+  document.addEventListener('click', function handler(e) {
+    if (!tr.contains(e.target)) { const s=document.getElementById(`mft-sug-${id}`); if(s) s.style.display='none'; }
+  });
+}
+
+function mftSuggest(input, id) {
+  const val = input.value.toLowerCase();
+  const sug = document.getElementById(`mft-sug-${id}`);
+  const matches = MFT_SUGGESTIONS.filter(m => m.toLowerCase().includes(val));
+  if (!matches.length || !val) { sug.style.display='none'; return; }
+  sug.innerHTML = matches.map(m=>`<div style="padding:7px 10px;font-size:0.82rem;cursor:pointer;" onmousedown="event.preventDefault();document.querySelector('#mft-row-${id} input').value='${m}';document.getElementById('mft-sug-${id}').style.display='none';" onmouseover="this.style.background='var(--primary-light)'" onmouseout="this.style.background=''">${m}</div>`).join('');
+  sug.style.display='block';
+}
+
+function selectMFTGrade(btn, id, grade) {
+  document.querySelectorAll(`[data-mft-id="${id}"]`).forEach(b => {
+    b.style.background='white'; b.style.borderColor='var(--border)'; b.style.color='var(--muted)';
+  });
+  const colors = {0:'var(--red)',1:'var(--red)',2:'var(--yellow)',3:'var(--yellow)',4:'var(--green)',5:'var(--green)'};
+  const bgColors = {0:'var(--red-faint)',1:'var(--red-faint)',2:'var(--yellow-faint)',3:'var(--yellow-faint)',4:'var(--green-faint)',5:'var(--green-faint)'};
+  btn.style.background = bgColors[grade];
+  btn.style.borderColor = colors[grade];
+  btn.style.color = colors[grade];
+}
+
+// ═══ VITALS BMI ═══
+function calcBMI() {
+  const gew = parseFloat(document.getElementById('vit-gew').value)||0;
+  const gr = parseFloat(document.getElementById('vit-groesse').value)||0;
+  if (gew && gr) { const bmi = (gew/((gr/100)**2)).toFixed(1); document.getElementById('vit-bmi').value = bmi; }
+}
+
+// ═══ PROTOKOLL GENERIEREN ═══
+async function generateProtokoll() {
+  const key = localStorage.getItem('physio_api_key');
+  if (!key) { openApiModal(); return; }
+  const flags = getFlags();
+
+  // Collect ROM summary
+  const romRegion = document.getElementById('rom-region').value;
+  let romSummary = '';
+  const rows = ROM_DATA[romRegion] || [];
+  rows.forEach((r,i) => {
+    const al = document.getElementById(`rom-al-${i}`)?.value;
+    const ar = document.getElementById(`rom-ar-${i}`)?.value;
+    if (al||ar) romSummary += `${r[0]}: li.${al||'–'} re.${ar||'–'} (Norm:${r[1]}); `;
+  });
+
+  // Collect MFT summary
+  let mftSummary = '';
+  document.querySelectorAll('#mft-tbody tr').forEach(row => {
+    const muskel = row.querySelector('input[type=text]')?.value || '';
+    const gradeBtn = [...row.querySelectorAll('[data-grade]')].find(b => b.style.background && b.style.background !== 'white' && b.style.background !== '');
+    const grade = gradeBtn ? gradeBtn.getAttribute('data-grade') : '–';
+    const seite = row.querySelectorAll('select')[0]?.value || '';
+    if (muskel) mftSummary += `${muskel} (${seite}): ${grade}/5; `;
+  });
+
+  // Collect vitals
+  const vitals = `RR:${document.getElementById('vit-rr-sys').value||'–'}/${document.getElementById('vit-rr-dia').value||'–'}mmHg, Puls:${document.getElementById('vit-puls').value||'–'}bpm, SpO2:${document.getElementById('vit-spo2').value||'–'}%, AF:${document.getElementById('vit-af').value||'–'}/min, Temp:${document.getElementById('vit-temp').value||'–'}°C, Gewicht:${document.getElementById('vit-gew').value||'–'}kg`;
+
+  const prompt = `Du bist ein erfahrener Physiotherapeut in Deutschland. Erstelle ein strukturiertes Behandlungsprotokoll auf Deutsch.
+
+Patient: ${document.getElementById('p-vorname').value} ${document.getElementById('p-nachname').value}, geb. ${document.getElementById('p-geb').value||'–'}, ${document.getElementById('p-geschlecht').value||'–'}
+Therapeut: ${document.getElementById('p-therapeut').value||'–'}, Datum: ${document.getElementById('p-datum').value||'heute'}
+Beruf: ${document.getElementById('p-beruf').value||'–'}, Kasse: ${document.getElementById('p-kasse').value||'–'}
+
+Diagnose(n): ${selectedDiagnosen.join(', ')||'–'}
+Beschwerdedauer: ${document.getElementById('p-dauer').value||'–'}
+Lokalisation: ${document.getElementById('p-lokal').value||'–'}
+Schmerzcharakter: ${document.getElementById('p-schmerzchar').value||'–'}
+VAS: ${document.getElementById('p-vas').value}/10
+Anamnese: ${document.getElementById('p-anamnese').value||'–'}
+Klinische Tests: ${document.getElementById('p-tests').value||'–'}
+
+ROM (${romRegion}): ${romSummary||'nicht erhoben'}
+MFT: ${mftSummary||'nicht erhoben'}
+Vitalparameter: ${vitals}
+
+Red Flags: ${flags.red.join(', ')||'keine'}
+Yellow Flags: ${flags.yellow.join(', ')||'keine'}
+
+Ziele kurz: ${document.getElementById('p-zkurz').value||'–'}
+Ziele lang: ${document.getElementById('p-zlang').value||'–'}
+Maßnahmen: ${document.getElementById('p-massnahmen').value||'–'}
+Frequenz: ${document.getElementById('p-freq').value||'–'}, Einheiten: ${document.getElementById('p-einh').value||'–'}
+Heimübungen: ${document.getElementById('p-heim').value||'–'}
+
+Erstelle Protokoll mit: 1) Klinische Zusammenfassung 2) Befund ICF-orientiert 3) SMART-Ziele 4) Behandlungsplan 3 Phasen 5) Maßnahmen 6) Heimübungen mit Sets/Wdh 7) Flag-Hinweise 8) Entlassungskriterien. Professionell, präzise.`;
+
+  document.getElementById('proto-loading').style.display='block';
+  document.getElementById('proto-result').style.display='none';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1200,messages:[{role:'user',content:prompt}]}) });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    renderProtoOutput(data.content[0].text);
+    const protos = DB.get('protokolle'); protos.push({patient:`${document.getElementById('p-vorname').value} ${document.getElementById('p-nachname').value}`,datum:new Date().toISOString().split('T')[0],id:Date.now()}); DB.set('protokolle',protos);
+  } catch(err) { alert('Fehler: '+err.message); }
+  finally { document.getElementById('proto-loading').style.display='none'; }
+}
+
+function renderProtoOutput(text) {
+  const flags = getFlags();
+  let html = text.replace(/^###? (.+)$/gm,'<h2>$1</h2>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/^[-•] (.+)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/gs,s=>`<ul>${s}</ul>`).replace(/\n\n/g,'</p><p>');
+  html = html.replace(/(Phase\s*\d[^<\n]*)/gi,m=>`<div class="phase-block">${m}</div>`);
+  let flagsHtml='';
+  if(flags.red.length) flagsHtml+=`<div class="flag-danger">Red Flags: ${flags.red.join(', ')} – Ärztliche Abklärung empfohlen.</div>`;
+  if(flags.yellow.length) flagsHtml+=`<div class="flag-warning">Yellow Flags: ${flags.yellow.join(', ')} – Biopsychosoziale Faktoren berücksichtigen.</div>`;
+  document.getElementById('proto-output').innerHTML=`<div class="proto-header"><h1>Physiotherapeutisches Behandlungsprotokoll</h1><div class="proto-meta">Patient: <strong>${document.getElementById('p-vorname').value} ${document.getElementById('p-nachname').value}</strong> &nbsp;|&nbsp; Datum: <strong>${document.getElementById('p-datum').value||'–'}</strong> &nbsp;|&nbsp; Therapeut: <strong>${document.getElementById('p-therapeut').value||'–'}</strong> &nbsp;|&nbsp; VAS: <strong>${document.getElementById('p-vas').value}/10</strong></div></div>${flagsHtml}<div>${html}</div>`;
+  document.getElementById('proto-result').style.display='block';
+  document.getElementById('proto-result').scrollIntoView({behavior:'smooth'});
+}
+function exportProtoPDF() { html2pdf().set({margin:14,filename:`Protokoll_${document.getElementById('p-nachname').value||'Patient'}.pdf`,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('proto-output')).save(); }
+function copyProtoText() { navigator.clipboard.writeText(document.getElementById('proto-output').innerText).then(()=>alert('Kopiert!')); }
+function resetProtoForm() {
+  if (!confirm('Zurücksetzen?')) return;
+  ['p-vorname','p-nachname','p-therapeut','p-lokal','p-anamnese','p-tests','p-zkurz','p-zlang','p-massnahmen','p-heim','p-einh','p-beruf','p-telefon','p-kasse'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['p-geschlecht','p-dauer','p-schmerzchar','p-freq'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('p-vas').value=5; updateVas(document.getElementById('p-vas'));
+  selectedDiagnosen=[]; renderDiagTags();
+  document.querySelectorAll('.flag-item').forEach(el=>{el.querySelector('input').checked=false;el.classList.remove('checked-red','checked-yellow');});
+  document.getElementById('proto-result').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══ KI DIAGNOSESUCHE ═══
+async function searchDiagnose() {
+  const query = document.getElementById('ki-diag-input').value.trim();
+  if (!query) return;
+  const key = localStorage.getItem('physio_api_key');
+  if (!key) { openApiModal(); return; }
+  const resultEl = document.getElementById('ki-diag-result');
+  resultEl.style.display='block';
+  resultEl.innerHTML=`<div class="ki-header"><h3>${query}</h3><p>Wird analysiert…</p></div><div style="display:flex;align-items:center;gap:10px;padding:14px 0;color:var(--muted);font-size:0.82rem;"><div class="spinner" style="width:20px;height:20px;border-width:2px;margin:0;flex-shrink:0;"></div>KI analysiert…</div>`;
+
+  const prompt = `Du bist ein erfahrener Physiotherapeut in Deutschland. Analysiere die Diagnose: "${query}".
+Antworte auf Deutsch mit genau diesen Abschnitten. Nach jedem Abschnitt: "QUELLE: [Quellenname]" (DocCheck Flexikon, Gelenk-Klinik.de, Pschyrembel, AWMF-Leitlinie, ICD-10, oder Physiopedia).
+
+## DEFINITION
+1–2 Sätze.
+QUELLE: [Quelle]
+
+## BETROFFENE STRUKTUREN
+- Muskeln: ...
+- Gelenke/Knochen: ...
+- Nerven/Bänder: ...
+QUELLE: [Quelle]
+
+## TYPISCHE SYMPTOME
+3–5 Punkte, je 1 Satz.
+QUELLE: [Quelle]
+
+## KLINISCHE TESTS (Assessment)
+2–3 Tests: **Name**: Durchführung + positives Ergebnis.
+QUELLE: [Quelle]
+
+## BEHANDLUNGSPLAN
+**Phase 1 – Akut:** 2–3 Maßnahmen
+**Phase 2 – Aufbau:** 2–3 Maßnahmen
+**Phase 3 – Belastung:** 2–3 Maßnahmen
+QUELLE: [Quelle]
+
+## ÜBUNGEN
+3–4 Übungen: **Name** – Sets×Wdh – Ausführung.
+QUELLE: [Quelle]
+
+## ALS PHYSIOTHERAPEUT: WAS TUN?
+4–5 Punkte: Prioritäten, Kontraindikationen, Prognose.
+QUELLE: [Quelle]`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1200,messages:[{role:'user',content:prompt}]})});
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    renderDiagnoseResult(query, data.content[0].text);
+  } catch(err) { resultEl.innerHTML=`<div style="color:var(--red);padding:12px;font-size:0.83rem;">Fehler: ${err.message}</div>`; }
+}
+
+function renderDiagnoseResult(query, text) {
+  const sectionKeys=['DEFINITION','BETROFFENE STRUKTUREN','TYPISCHE SYMPTOME','KLINISCHE TESTS (Assessment)','BEHANDLUNGSPLAN','ÜBUNGEN','ALS PHYSIOTHERAPEUT: WAS TUN?'];
+  const sections={};
+  sectionKeys.forEach(k=>sections[k]={content:'',quelle:''});
+  let cur=null;
+  text.split('\n').forEach(line=>{
+    const mk=sectionKeys.find(k=>line.includes(k));
+    if(mk){cur=mk;return;}
+    if(cur){ if(line.startsWith('QUELLE:')) sections[cur].quelle=line.replace('QUELLE:','').trim(); else sections[cur].content+=line+'\n'; }
+  });
+  function toHtml(t){ return t.trim().replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/^[-•] (.+)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/gs,s=>`<ul>${s}</ul>`).replace(/\n\n/g,'<br>'); }
+  const qLinks={'DocCheck Flexikon':`https://flexikon.doccheck.com/de/Spezial:Search?input=${encodeURIComponent(query)}`,'Gelenk-Klinik.de':`https://www.gelenk-klinik.de/suche.html?q=${encodeURIComponent(query)}`,'Pschyrembel':`https://www.pschyrembel.de/?q=${encodeURIComponent(query)}`,'AWMF-Leitlinie':`https://www.awmf.org/suche/?query=${encodeURIComponent(query)}`,'ICD-10':`https://www.icd-code.de/suche/icd/search.html?sp=${encodeURIComponent(query)}`,'Physiopedia':`https://www.physio-pedia.com/index.php?search=${encodeURIComponent(query)}`};
+  function qTag(name){ if(!name) return ''; const url=qLinks[name]||`https://www.google.com/search?q=${encodeURIComponent(name+' '+query)}`; return `<a href="${url}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:2px 8px;background:white;border:1px solid var(--border);border-radius:4px;font-size:0.7rem;font-weight:600;color:var(--muted);text-decoration:none;" onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Quelle: ${name}</a>`; }
+  const icons={'DEFINITION':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>','BETROFFENE STRUKTUREN':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>','TYPISCHE SYMPTOME':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>','KLINISCHE TESTS (Assessment)':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg>','BEHANDLUNGSPLAN':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>','ÜBUNGEN':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 3v18"/><path d="M21 3v18"/></svg>','ALS PHYSIOTHERAPEUT: WAS TUN?':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'};
+
+  let html=`<div class="ki-header"><h3>${query}</h3><p>KI-Analyse auf Basis physiotherapeutischer Leitlinien</p></div>`;
+  sectionKeys.forEach(title=>{
+    const {content,quelle}=sections[title];
+    if(!content.trim()) return;
+    const isHL=['BEHANDLUNGSPLAN','ÜBUNGEN','ALS PHYSIOTHERAPEUT: WAS TUN?'].includes(title);
+    html+=`<div class="ki-section"><div class="ki-section-title">${icons[title]||''} ${title}</div><div class="${isHL?'ki-physio-block':'ki-block'}">${toHtml(content)}${qTag(quelle)}</div></div>`;
+  });
+  if(!sectionKeys.some(k=>sections[k].content.trim())) html+=`<div class="ki-block" style="white-space:pre-wrap">${text}</div>`;
+  document.getElementById('ki-diag-result').innerHTML=html;
+}
+
+// ═══ KALENDER ═══
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
+function renderCalendar() {
+  const months=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('cal-month-label').textContent=months[calMonth]+' '+calYear;
+  const headers=document.getElementById('cal-headers');
+  headers.innerHTML=['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<div class="cal-header">${d}</div>`).join('');
+  const days=document.getElementById('cal-days'); days.innerHTML='';
+  const today=new Date(), firstDay=new Date(calYear,calMonth,1), lastDay=new Date(calYear,calMonth+1,0);
+  let startDow=firstDay.getDay(); startDow=startDow===0?6:startDow-1;
+  for(let i=0;i<startDow;i++){const d=new Date(calYear,calMonth,-startDow+i+1);days.innerHTML+=`<div class="cal-day other-month"><div class="cal-day-num">${d.getDate()}</div></div>`;}
+  for(let d=1;d<=lastDay.getDate();d++){
+    const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=today.getDate()===d&&today.getMonth()===calMonth&&today.getFullYear()===calYear;
+    const dayT=termine.filter(t=>t.datum===ds);
+    const evHtml=dayT.slice(0,2).map(t=>`<div class="cal-event status-${t.status||'geplant'}" onclick="event.stopPropagation();showDayAppts('${ds}')">${t.uhrzeit||''} ${t.patient}</div>`).join('')+(dayT.length>2?`<div style="font-size:0.62rem;color:var(--muted);margin-top:2px;">+${dayT.length-2}</div>`:'');
+    days.innerHTML+=`<div class="cal-day${isToday?' today':''}" onclick="openTerminModalDate('${ds}')"><div class="cal-day-num">${d}</div>${evHtml}</div>`;
+  }
+  const total=startDow+lastDay.getDate(), rem=total%7===0?0:7-(total%7);
+  for(let i=1;i<=rem;i++) days.innerHTML+=`<div class="cal-day other-month"><div class="cal-day-num">${i}</div></div>`;
+}
+function showDayAppts(ds){
+  const panel=document.getElementById('day-appointments'), dayT=termine.filter(t=>t.datum===ds);
+  document.getElementById('day-appt-title').textContent='Termine am '+formatDate(ds);
+  document.getElementById('day-appt-list').innerHTML=dayT.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:0.83rem;"><div><strong>${t.patient}</strong> – ${t.art||'Behandlung'}<br><span style="color:var(--muted);font-size:0.77rem;">${t.uhrzeit||''} Uhr | ${t.dauer||45} Min | ${t.notizen||''}</span></div><div style="display:flex;gap:5px;align-items:center;"><span class="badge ${t.status==='abgeschlossen'?'badge-green':t.status==='abgesagt'?'badge-red':'badge-blue'}">${t.status||'geplant'}</span><button class="btn btn-danger btn-xs" onclick="deleteTermin(${termine.indexOf(t)})">&#215;</button></div></div>`).join('')||'<p style="color:var(--muted);font-size:0.82rem;padding:8px 0;">Keine Termine.</p>';
+  panel.style.display='block';
+}
+function prevMonth(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCalendar();}
+function nextMonth(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCalendar();}
+let pendingTerminDate=null;
+function openTerminModal(date){pendingTerminDate=date||null;document.getElementById('tm-datum').value=date||new Date().toISOString().split('T')[0];document.getElementById('termin-modal-overlay').classList.add('show');}
+function openTerminModalDate(date){openTerminModal(date);}
+function closeTerminModal(e){if(!e||e.target===document.getElementById('termin-modal-overlay'))document.getElementById('termin-modal-overlay').classList.remove('show');}
+function saveTermin(){const t={patient:document.getElementById('tm-patient').value.trim(),datum:document.getElementById('tm-datum').value,uhrzeit:document.getElementById('tm-uhrzeit').value,dauer:document.getElementById('tm-dauer').value,art:document.getElementById('tm-art').value,status:document.getElementById('tm-status').value,notizen:document.getElementById('tm-notizen').value,id:Date.now()};if(!t.patient||!t.datum){alert('Patient und Datum pflicht.');return;}termine.push(t);DB.set('termine',termine);closeTerminModal();renderCalendar();if(pendingTerminDate)showDayAppts(pendingTerminDate);['tm-patient','tm-notizen'].forEach(id=>document.getElementById(id).value='');}
+function deleteTermin(i){if(!confirm('Termin löschen?'))return;termine.splice(i,1);DB.set('termine',termine);renderCalendar();document.getElementById('day-appointments').style.display='none';}
+
+// ═══ ÜBUNGEN ═══
+const DEFAULT_UEBUNGEN=[{name:'Kniebeugen (Goblet)',cat:'Allgemein / Kraft',sets:'3×12',desc:'Füße schulterbreit, Rücken gerade, Knie verfolgen Zehenrichtung.',kontra:'Akuter Knieschmerz',id:1},{name:'Brücke (Gluteus Bridge)',cat:'LWS / Rücken',sets:'3×15',desc:'Rückenlage, Knie gebeugt. Hüfte anheben bis Schulter-Knie-Linie.',kontra:'',id:2},{name:'Bird Dog',cat:'LWS / Rücken',sets:'3×10',desc:'Vierfüßerstand, gegenüberliegenden Arm und Bein strecken.',kontra:'',id:3},{name:'Schulterpresse (Theraband)',cat:'Schulter',sets:'3×15',desc:'Theraband, Arme von Schulter über Kopf strecken.',kontra:'Impingement akut',id:4},{name:'Wadenhebt',cat:'Sprunggelenk',sets:'3×20',desc:'Einbeinig auf Treppenstufe, Ferse heben und langsam absenken.',kontra:'',id:5},{name:'Seitliches Beinheben',cat:'Hüfte',sets:'3×15',desc:'Seitlage, Bein gestreckt anheben bis 40°.',kontra:'',id:6},{name:'Nackenretraktion',cat:'HWS / Nacken',sets:'3×10',desc:'Kinn zurückziehen (Doppelkinn), 5 Sek halten.',kontra:'',id:7},{name:'Terminal Knee Extension',cat:'Knie',sets:'3×15',desc:'Theraband hinter Knie, Knie strecken bis Endgradstellung.',kontra:'',id:8}];
+function initUebungen(){if(!uebungen.length){uebungen=DEFAULT_UEBUNGEN;DB.set('uebungen',uebungen);}}
+function renderUebungen(){
+  const search=document.getElementById('uebung-search')?.value.toLowerCase()||'';
+  const cat=document.getElementById('uebung-cat-filter')?.value||'';
+  const filtered=uebungen.filter(u=>(u.name+' '+u.desc+' '+u.cat).toLowerCase().includes(search)&&(!cat||u.cat===cat));
+  const grid=document.getElementById('uebungen-grid'), empty=document.getElementById('uebungen-empty');
+  if(!filtered.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=filtered.map(u=>`<div class="uebung-card"><div class="uebung-cat">${u.cat}</div><div class="uebung-name">${u.name}</div><div style="font-size:0.75rem;color:var(--primary);font-weight:600;margin:2px 0 5px;">${u.sets}</div><div class="uebung-desc">${u.desc}</div>${u.kontra?`<div style="font-size:0.72rem;color:var(--red);margin-top:5px;">&#9888; ${u.kontra}</div>`:''}<div style="margin-top:8px;"><button class="btn btn-danger btn-xs" onclick="deleteUebung(${uebungen.indexOf(u)})">&#215; Löschen</button></div></div>`).join('');
+}
+function openUebungModal(){document.getElementById('uebung-modal-overlay').classList.add('show');}
+function closeUebungModal(e){if(!e||e.target===document.getElementById('uebung-modal-overlay'))document.getElementById('uebung-modal-overlay').classList.remove('show');}
+function saveUebung(){const u={name:document.getElementById('um-name').value.trim(),cat:document.getElementById('um-cat').value,sets:document.getElementById('um-sets').value,desc:document.getElementById('um-desc').value,kontra:document.getElementById('um-kontra').value,id:Date.now()};if(!u.name){alert('Name eingeben.');return;}uebungen.push(u);DB.set('uebungen',uebungen);closeUebungModal();renderUebungen();['um-name','um-sets','um-desc','um-kontra'].forEach(id=>document.getElementById(id).value='');}
+function deleteUebung(i){if(!confirm('Übung löschen?'))return;uebungen.splice(i,1);DB.set('uebungen',uebungen);renderUebungen();}
+
+// ═══ RECHNUNGEN ═══
+function renderRechnungen(){
+  const tbody=document.getElementById('rechnungen-table'), empty=document.getElementById('rechnungen-empty');
+  if(!rechnungen.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=rechnungen.map((r,i)=>`<tr><td><strong>${r.nr}</strong></td><td>${r.patient}</td><td>${formatDate(r.datum)}</td><td><strong>€${r.total.toFixed(2)}</strong></td><td><span class="badge ${r.bezahlt?'badge-green':'badge-yellow'}">${r.bezahlt?'Bezahlt':'Offen'}</span></td><td><div style="display:flex;gap:5px;"><button class="btn btn-outline btn-xs" onclick="previewRechnung(${i})">Vorschau</button><button class="btn btn-outline btn-xs" onclick="toggleBezahlt(${i})">${r.bezahlt?'Offen':'&#10003; Bezahlt'}</button><button class="btn btn-danger btn-xs" onclick="deleteRechnung(${i})">&#215;</button></div></td></tr>`).join('');
+}
+function openRechnungModal(){document.getElementById('rm-datum').value=new Date().toISOString().split('T')[0];document.getElementById('rm-nr').value='R-'+new Date().getFullYear()+'-'+String(rechnungen.length+1).padStart(3,'0');document.getElementById('rechnung-modal-overlay').classList.add('show');}
+function closeRechnungModal(e){if(!e||e.target===document.getElementById('rechnung-modal-overlay'))document.getElementById('rechnung-modal-overlay').classList.remove('show');}
+function addRechnungPosition(){const div=document.createElement('div');div.className='rm-pos grid-3';div.style.marginBottom='7px';div.innerHTML='<input type="text" placeholder="Beschreibung"><input type="number" placeholder="Preis (€)" min="0" step="0.01"><input type="number" placeholder="Anzahl" value="1" min="1">';document.getElementById('rm-positionen').appendChild(div);}
+function saveRechnung(){
+  const patient=document.getElementById('rm-patient').value.trim(),datum=document.getElementById('rm-datum').value,nr=document.getElementById('rm-nr').value,therapeut=document.getElementById('rm-therapeut').value,adresse=document.getElementById('rm-adresse').value;
+  if(!patient||!datum){alert('Patient und Datum pflicht.');return;}
+  const positionen=[];document.querySelectorAll('.rm-pos').forEach(row=>{const inputs=row.querySelectorAll('input');const desc=inputs[0].value.trim(),preis=parseFloat(inputs[1].value)||0,anz=parseInt(inputs[2].value)||1;if(desc)positionen.push({desc,preis,anz});});
+  const total=positionen.reduce((s,p)=>s+p.preis*p.anz,0);
+  rechnungen.push({patient,datum,nr,therapeut,adresse,positionen,total,bezahlt:false,id:Date.now()});DB.set('rechnungen',rechnungen);closeRechnungModal();renderRechnungen();previewRechnung(rechnungen.length-1);
+}
+let currentRechnungPreview=null;
+function previewRechnung(i){
+  const r=rechnungen[i]; currentRechnungPreview=r;
+  document.getElementById('rechnung-preview-content').innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:18px;"><div><strong style="font-size:1.1rem;color:var(--navy)">PhysioProtokoll</strong><br><span style="font-size:0.77rem;color:var(--muted)">${r.therapeut||'Physiotherapeut/in'}</span></div><div style="text-align:right;"><strong>Rechnung ${r.nr}</strong><br><span style="font-size:0.77rem;color:var(--muted)">${formatDate(r.datum)}</span></div></div><div style="margin-bottom:14px;font-size:0.83rem;"><strong>An:</strong><br>${r.patient}<br>${r.adresse||''}</div><table class="rechnung-table"><thead><tr><th>Leistung</th><th>Anz.</th><th>Einzelpreis</th><th>Gesamt</th></tr></thead><tbody>${r.positionen.map(p=>`<tr><td>${p.desc}</td><td>${p.anz}</td><td>€${p.preis.toFixed(2)}</td><td><strong>€${(p.preis*p.anz).toFixed(2)}</strong></td></tr>`).join('')}</tbody></table><div class="rechnung-total">Gesamt: €${r.total.toFixed(2)}</div><div style="margin-top:14px;font-size:0.77rem;color:var(--muted);">Zahlungsziel: 14 Tage. Bitte Rechnungsnummer angeben.</div>`;
+  document.getElementById('rechnung-preview-overlay').classList.add('show');
+}
+function closeRechnungPreview(e){if(!e||e.target===document.getElementById('rechnung-preview-overlay'))document.getElementById('rechnung-preview-overlay').classList.remove('show');}
+function exportRechnungPDF(){if(!currentRechnungPreview)return;html2pdf().set({margin:14,filename:`Rechnung_${currentRechnungPreview.nr}.pdf`,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('rechnung-preview-content')).save();}
+function toggleBezahlt(i){rechnungen[i].bezahlt=!rechnungen[i].bezahlt;DB.set('rechnungen',rechnungen);renderRechnungen();}
+function deleteRechnung(i){if(!confirm('Rechnung löschen?'))return;rechnungen.splice(i,1);DB.set('rechnungen',rechnungen);renderRechnungen();}
+
+// ═══ API KEY ═══
+function openApiModal(){const saved=localStorage.getItem('physio_api_key');if(saved)document.getElementById('modal-api-key').value=saved;document.getElementById('api-modal-overlay').classList.add('show');}
+function closeApiModal(e){if(!e||e.target===document.getElementById('api-modal-overlay'))document.getElementById('api-modal-overlay').classList.remove('show');}
+function saveApiKey(){const key=document.getElementById('modal-api-key').value.trim();if(!key)return;localStorage.setItem('physio_api_key',key);document.getElementById('api-save-status').textContent='&#10003; Gespeichert';document.getElementById('api-dot').classList.add('active');setTimeout(()=>closeApiModal(),700);}
+
+// ═══ UTILS ═══
+function formatDate(str){if(!str)return'–';const[y,m,d]=str.split('-');return`${d}.${m}.${y}`;}
+
+// ═══ INIT ═══
+window.addEventListener('load',()=>{
+  localStorage.setItem('physio_api_key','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');
+  document.getElementById('api-dot').classList.add('active');
+  document.getElementById('p-datum').value=new Date().toISOString().split('T')[0];
+  // BMI auto-calc
+  ['vit-gew','vit-groesse'].forEach(id=>document.getElementById(id).addEventListener('input',calcBMI));
+  updateVas(document.getElementById('p-vas'));
+  initUebungen(); renderROM(); renderMFT();
+  updateDashboard(); renderPatienten();
+});
+</script>
+</body>
+</html>
